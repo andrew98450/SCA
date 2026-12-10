@@ -50,7 +50,6 @@ class DiffusionSCA(torch.nn.Module):
         x = self.noise_predictor(x)
         return x
     
-    
     def sample(self, sample_size = 25, use_cuda = True):
         xt = torch.randn(sample_size, self.trace_len).float()
         betas = torch.linspace(0.0001, 0.2, steps=self.t_step).float()
