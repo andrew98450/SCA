@@ -72,8 +72,8 @@ for epoch in range(epochs):
         if iters % 800 == 0:
             print(f"[+] Epoch: [{epoch+1}/{epochs}] Loss: {loss.item()}")
 
-    if (epoch+1) % 5 == 0:
-        trace_n = [10, 30, 50, 100, 300, 500]
+    if (epoch+1) % 10 == 0:
+        trace_n = [10, 30, 50, 100, 300, 500, 800]
         sample_size = 1000
         num_batch = 100
         num_mc = 100
