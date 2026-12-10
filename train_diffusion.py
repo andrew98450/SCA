@@ -27,8 +27,8 @@ traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
 )
 
 trace_len = 300
-epochs = 200
-t_step = 60
+epochs = 300
+t_step = 100
 sample_size = 25
 batch_size = 64
 
@@ -60,7 +60,7 @@ for epoch in range(epochs):
         
         alpha_hats = alpha_hat[t].reshape((-1, 1))
 
-        eps = torch.randn_like(traces)
+        eps = torch.randn(batch_size, trace_len).float().cuda()
         xt = traces * torch.sqrt(alpha_hats) + eps * torch.sqrt(1 - alpha_hats)
         predict_eps = model(xt, t, c)
         loss = loss_fn(predict_eps, eps)

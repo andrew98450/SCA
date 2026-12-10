@@ -32,16 +32,16 @@ class DiffusionSCA(torch.nn.Module):
         super(DiffusionSCA, self).__init__()
         self.t_step = t_step
         self.trace_len = trace_len
-        self.time_embedding = torch.nn.Embedding(t_step, 1024)
-        self.cond_embedding = torch.nn.Embedding(num_classes, 1024)
+        self.time_embedding = torch.nn.Embedding(t_step, 512)
+        self.cond_embedding = torch.nn.Embedding(num_classes, 512)
         self.noise_predictor = torch.nn.Sequential(
-            torch.nn.Linear(trace_len + (1024 * 2), 2048),
-            torch.nn.LayerNorm(2048),
+            torch.nn.Linear(trace_len + (512 * 2), 512),
+            torch.nn.LayerNorm(512),
             torch.nn.GELU(),
-            torch.nn.Linear(2048, 1024),
-            torch.nn.LayerNorm(1024),
+            torch.nn.Linear(512, 512),
+            torch.nn.LayerNorm(512),
             torch.nn.GELU(),
-            torch.nn.Linear(1024, trace_len))
+            torch.nn.Linear(512, trace_len))
 
     def forward(self, xt, t, c):
         t = self.time_embedding(t)
