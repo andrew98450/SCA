@@ -4,7 +4,7 @@ from model import CNNSCA
 from utils import generate_sca_batch, evaluate_ge_sr, SBOX
 
 traces_train, plaintext_train, keys_train, labels_train = generate_sca_batch(
-    batch_size=100000,
+    batch_size=80000,
     trace_len=300,
     noise_std=1.5,
     leakage_scale=1.0,
@@ -16,7 +16,7 @@ traces_train, plaintext_train, keys_train, labels_train = generate_sca_batch(
 
 true_key = 0x2A
 traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
-    batch_size=20000,
+    batch_size=2000,
     trace_len=300,
     noise_std=1.5,
     leakage_scale=1.0,
@@ -27,7 +27,7 @@ traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
 )
 
 trace_len = 300
-epochs = 20
+epochs = 10
 dataset = TensorDataset(traces_train, plaintext_train, keys_train, labels_train)
 dataloader = DataLoader(dataset, batch_size=128, drop_last=True, shuffle=True)
 

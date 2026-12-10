@@ -32,16 +32,16 @@ class DiffusionSCA(torch.nn.Module):
         super(DiffusionSCA, self).__init__()
         self.t_step = t_step
         self.trace_len = trace_len
-        self.time_embedding = torch.nn.Embedding(t_step, 128)
-        self.cond_embedding = torch.nn.Embedding(num_classes, 128)
+        self.time_embedding = torch.nn.Embedding(t_step, 1024)
+        self.cond_embedding = torch.nn.Embedding(num_classes, 1024)
         self.noise_predictor = torch.nn.Sequential(
-            torch.nn.Linear(trace_len + (128 * 2), 512),
-            torch.nn.LayerNorm(512),
-            torch.nn.SiLU(),
-            torch.nn.Linear(512, 256),
-            torch.nn.LayerNorm(256),
-            torch.nn.SiLU(),
-            torch.nn.Linear(256, trace_len))
+            torch.nn.Linear(trace_len + (1024 * 2), 2048),
+            torch.nn.LayerNorm(2048),
+            torch.nn.GELU(),
+            torch.nn.Linear(2048, 1024),
+            torch.nn.LayerNorm(1024),
+            torch.nn.GELU(),
+            torch.nn.Linear(1024, trace_len))
 
     def forward(self, xt, t, c):
         t = self.time_embedding(t)
@@ -50,12 +50,13 @@ class DiffusionSCA(torch.nn.Module):
         x = self.noise_predictor(x)
         return x
     
-    def sample(self, sample_size = 25, use_cuda = True):
+    def sample(self, labels, sample_size = 25, use_cuda = True):
         xt = torch.randn(sample_size, self.trace_len).float()
-        betas = torch.linspace(0.0001, 0.2, steps=self.t_step).float()
-
+        betas = torch.linspace(0.001, 0.2, steps=self.t_step).float()
+        c = labels.clone()
         if use_cuda:
             xt = xt.cuda()
+            c = c.cuda()
             betas = betas.cuda()
 
         alpha = 1 - betas
@@ -68,7 +69,6 @@ class DiffusionSCA(torch.nn.Module):
                 t = t.cuda()
 
             lambdas = (1 - alpha[i]) / torch.sqrt(1 - alpha_hat[i])
-            xt = (1 / torch.sqrt(alpha[i])) * (xt - (lambdas * self(xt, t))) + (z * sigma[i])
+            xt = (1 / torch.sqrt(alpha[i])) * (xt - (lambdas * self(xt, t, c))) + (z * sigma[i])
 
-        xt = self.decoder(xt)
         return xt
