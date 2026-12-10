@@ -28,20 +28,32 @@ class CNNSCA(torch.nn.Module):
         return x
     
 class DiffusionSCA(torch.nn.Module):
-    def __init__(self, t = 50, trace_len = 300) -> None:
+    def __init__(self, t_step = 50, num_classes = 256, trace_len = 300) -> None:
         super(DiffusionSCA, self).__init__()
-        self.t = t
+        self.t_step = t_step
         self.trace_len = trace_len
+        self.time_embedding = torch.nn.Embedding(t_step, 128)
+        self.cond_embedding = torch.nn.Embedding(num_classes, 128)
+        self.noise_predictor = torch.nn.Sequential(
+            torch.nn.Linear(trace_len + (128 * 2), 512),
+            torch.nn.LayerNorm(512),
+            torch.nn.SiLU(),
+            torch.nn.Linear(512, 256),
+            torch.nn.LayerNorm(256),
+            torch.nn.SiLU(),
+            torch.nn.Linear(256, trace_len))
 
-
-    def forward(self, x, t):
-        outputs = self.unet_layer(x, t).sample
-        return outputs
+    def forward(self, xt, t, c):
+        t = self.time_embedding(t)
+        c = self.cond_embedding(c)
+        x = torch.cat([xt, t, c], dim=-1)
+        x = self.noise_predictor(x)
+        return x
     
     
     def sample(self, sample_size = 25, use_cuda = True):
         xt = torch.randn(sample_size, self.trace_len).float()
-        betas = torch.linspace(0.0001, 0.2, steps=self.t).float()
+        betas = torch.linspace(0.0001, 0.2, steps=self.t_step).float()
 
         if use_cuda:
             xt = xt.cuda()
@@ -50,7 +62,7 @@ class DiffusionSCA(torch.nn.Module):
         alpha = 1 - betas
         alpha_hat = torch.cumprod(alpha, dim=0)
         sigma = betas.sqrt()
-        for i in reversed(range(self.t)):
+        for i in reversed(range(self.t_step)):
             z = torch.randn_like(xt) if i > 0 else torch.zeros_like(xt)
             t = torch.full((sample_size,), i).long()
             if use_cuda:
