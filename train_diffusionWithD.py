@@ -27,7 +27,7 @@ traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
 )
 
 trace_len = 300
-epochs = 30
+epochs = 100
 t_step = 64
 sample_size = 25
 batch_size = 128
@@ -49,8 +49,8 @@ g_model.cuda()
 d_model = DiscSCA(256)
 d_model.cuda()
 
-g_optim = torch.optim.AdamW(g_model.parameters(), lr=0.0001)
-d_optim = torch.optim.AdamW(d_model.parameters(), lr=0.0001)
+g_optim = torch.optim.AdamW(g_model.parameters(), lr=0.0002)
+d_optim = torch.optim.AdamW(d_model.parameters(), lr=0.0002)
 
 mse_loss = torch.nn.MSELoss()
 bce_loss = torch.nn.BCELoss()
@@ -80,8 +80,6 @@ for epoch in range(epochs):
         d_loss.backward()
         d_optim.step()
 
-        eps = torch.randn(batch_size, trace_len).float().cuda()
-
         t = torch.randint(low=0, high=t_step, size=(batch_size,)).long().cuda()
         
         alpha_hats = alpha_hat[t].reshape((-1, 1))
@@ -105,11 +103,11 @@ for epoch in range(epochs):
         if iters % 300 == 0:
             print(f"[+] Epoch: [{epoch+1}/{epochs}] G_Loss: {g_loss.item()} D_Loss: {d_loss.item()}")
 
-    if (epoch + 1) % 5 == 0:
+    if (epoch + 1) % 10 == 0:
         trace_n = [10, 30, 50, 100, 300, 500]
         sample_size = 1000
         num_batch = 100
-        num_mc = 10
+        num_mc = 100
         with torch.no_grad():
             traces_sample = torch.zeros(sample_size, trace_len).float().cuda()
             for i in range(0, sample_size, num_batch):
