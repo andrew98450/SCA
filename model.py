@@ -74,8 +74,9 @@ class DiffusionSCA(torch.nn.Module):
         return xt
 
 class DiscSCA(torch.nn.Module):
-    def __init__(self, num_classes):
+    def __init__(self, t_step, num_classes):
         super(DiscSCA, self).__init__()
+        self.time_embedding = torch.nn.Embedding(t_step, 512)
         self.conv = torch.nn.Sequential(
             torch.nn.Conv1d(1, 64, 3, padding=1),
             torch.nn.GroupNorm(8, 64),
@@ -97,7 +98,9 @@ class DiscSCA(torch.nn.Module):
             torch.nn.Flatten(),
             torch.nn.LazyLinear(num_classes))
   
-    def forward(self, x):
+    def forward(self, x, t):
+        t = self.time_embedding(t)
+        x = torch.cat([x, t], dim=1)
         x = torch.unsqueeze(x, 1)
         x = self.conv(x)
         x = torch.squeeze(x, 1)
