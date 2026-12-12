@@ -27,8 +27,8 @@ traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
 )
 
 trace_len = 300
-epochs = 60
-t_step = 50
+epochs = 100
+t_step = 60
 sample_size = 25
 batch_size = 128
 
@@ -73,7 +73,7 @@ for epoch in range(epochs):
             print(f"[+] Epoch: [{epoch+1}/{epochs}] Loss: {loss.item()}")
 
     if (epoch+1) % 10 == 0:
-        trace_n = [10, 30, 50, 100, 300, 500, 800]
+        trace_n = [10, 30, 50, 100, 300, 500]
         sample_size = 1000
         num_batch = 100
         num_mc = 100

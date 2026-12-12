@@ -19,7 +19,7 @@ class CNNSCA(torch.nn.Module):
         self.fc = torch.nn.Sequential(
             torch.nn.Flatten(),
             torch.nn.LazyLinear(num_classes))
-
+  
     def forward(self, x):
         x = torch.unsqueeze(x, 1)
         x = self.conv(x)
@@ -38,10 +38,10 @@ class DiffusionSCA(torch.nn.Module):
             torch.nn.Linear(trace_len + (512 * 2), 512),
             torch.nn.LayerNorm(512),
             torch.nn.GELU(),
-            torch.nn.Linear(512, 512),
-            torch.nn.LayerNorm(512),
+            torch.nn.Linear(512, 256),
+            torch.nn.LayerNorm(256),
             torch.nn.GELU(),
-            torch.nn.Linear(512, trace_len))
+            torch.nn.Linear(256, trace_len))
 
     def forward(self, xt, t, c):
         t = self.time_embedding(t)
@@ -72,3 +72,35 @@ class DiffusionSCA(torch.nn.Module):
             xt = (1 / torch.sqrt(alpha[i])) * (xt - (lambdas * self(xt, t, c))) + (z * sigma[i])
 
         return xt
+
+class DiscSCA(torch.nn.Module):
+    def __init__(self, num_classes):
+        super(DiscSCA, self).__init__()
+        self.conv = torch.nn.Sequential(
+            torch.nn.Conv1d(1, 64, 3, padding=1),
+            torch.nn.GroupNorm(8, 64),
+            torch.nn.SiLU(),
+            torch.nn.MaxPool1d(2),
+            torch.nn.Conv1d(64, 128, 3, padding=1),
+            torch.nn.GroupNorm(8, 128),
+            torch.nn.SiLU(),
+            torch.nn.MaxPool1d(2),
+            torch.nn.Conv1d(128, 256, 3, padding=1),
+            torch.nn.GroupNorm(8, 256),
+            torch.nn.SiLU(),
+            torch.nn.MaxPool1d(2))
+        self.fc_disc =torch.nn.Sequential(
+            torch.nn.Flatten(),
+            torch.nn.LazyLinear(1),
+            torch.nn.Sigmoid())
+        self.fc_classes = torch.nn.Sequential(
+            torch.nn.Flatten(),
+            torch.nn.LazyLinear(num_classes))
+  
+    def forward(self, x):
+        x = torch.unsqueeze(x, 1)
+        x = self.conv(x)
+        x = torch.squeeze(x, 1)
+        x_disc = self.fc_disc(x)
+        x_classes = self.fc_classes(x)
+        return x_disc, x_classes
