@@ -1,34 +1,40 @@
 import torch
-from model import CNNSCA
+from model import CNNSCA, DiffusionSCA
 from utils import generate_sca_batch, evaluate_ge_sr, SBOX
 
 true_key = 0x35
-traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
-    batch_size=20000,
-    trace_len=300,
-    noise_std=1.5,
-    leakage_scale=1.0,
-    leakage_idx=150,
-    jitter=2,
-    fixed_key=true_key,
-    seed=1042,
-)
-
 
 trace_len = 300
+t_step = 64
 
-model = CNNSCA(256)
-model.load_state_dict(torch.load("./cnnsca_model.pth"))
+SBOX = SBOX.cuda()
+
+model = DiffusionSCA(t_step=t_step, trace_len=trace_len)
+model.load_state_dict(torch.load("./sca_diffusion_model.pth"))
 model.cuda()
 
-trace_n = [10, 50, 100, 300, 500, 1000]
+cnn_model = CNNSCA(256)
+cnn_model.load_state_dict(torch.load("./cnnsca_model.pth"))
+cnn_model.cuda()
+
+trace_n = [10, 50, 100, 300, 500]
 num_mc = 50
+num_batch = 100
+sample_size = 1000
+
+with torch.no_grad():
+    plaintext_sample = torch.randint(low=0, high=256, size=(sample_size,)).long().cuda()
+    traces_sample = torch.zeros(sample_size, trace_len).float().cuda()
+    sbox_output = SBOX[plaintext_sample ^ true_key]
+    for i in range(0, sample_size, num_batch):
+        traces_sample[i:i+num_batch] = model.sample(sbox_output[i:i+num_batch], sample_size=num_batch)
+
 
 metrics = evaluate_ge_sr(
     sbox=SBOX,
-    model=model,
-    traces_test=traces_test,
-    plaintext_test=plaintext_test,
+    model=cnn_model,
+    traces_test=traces_sample,
+    plaintext_test=plaintext_sample,
     true_key=true_key,
     trace_n_list=trace_n,
     num_mc=num_mc,
