@@ -28,11 +28,11 @@ traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
 
 trace_len = 300
 epochs = 100
-t_step = 60
+t_step = 100
 sample_size = 25
 batch_size = 128
 
-betas = torch.linspace(0.0001, 0.2, steps=t_step).float().cuda()
+betas = torch.linspace(0.001, 0.2, steps=t_step).float().cuda()
 alpha = 1 - betas
 alpha_hat = torch.cumprod(alpha, dim=0)
 
