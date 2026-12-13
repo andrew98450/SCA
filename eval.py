@@ -10,7 +10,7 @@ t_step = 64
 SBOX = SBOX.cuda()
 
 model = DiffusionSCA(t_step=t_step, trace_len=trace_len)
-model.load_state_dict(torch.load("./sca_diffusion_model.pth"))
+model.load_state_dict(torch.load("./diffusionsca_model.pth"))
 model.cuda()
 
 cnn_model = CNNSCA(256)
@@ -18,7 +18,7 @@ cnn_model.load_state_dict(torch.load("./cnnsca_model.pth"))
 cnn_model.cuda()
 
 trace_n = [10, 50, 100, 300, 500]
-num_mc = 50
+num_mc = 512
 num_batch = 100
 sample_size = 1000
 

@@ -1,0 +1,110 @@
+import torch
+from torch.utils.data import TensorDataset, DataLoader
+from model import CNNSCA, DiffusionSCA
+from utils import generate_sca_batch, evaluate_ge_sr, SBOX
+
+traces_train, plaintext_train, keys_train, labels_train = generate_sca_batch(
+    batch_size=80000,
+    trace_len=300,
+    noise_std=1.5,
+    leakage_scale=1.0,
+    leakage_idx=150,
+    jitter=2,
+    fixed_key=None,
+    seed=42,
+)
+
+true_key = 0x2A
+traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
+    batch_size=2000,
+    trace_len=300,
+    noise_std=1.5,
+    leakage_scale=1.0,
+    leakage_idx=150,
+    jitter=2,
+    fixed_key=true_key,
+    seed=1042,
+)
+
+trace_len = 300
+epochs = 30
+t_step = 64
+sample_size = 25
+batch_size = 128
+
+betas = torch.linspace(0.001, 0.2, steps=t_step).float().cuda()
+alpha = 1 - betas
+alpha_hat = torch.cumprod(alpha, dim=0)
+
+dataset = TensorDataset(traces_train, plaintext_train, keys_train, labels_train)
+dataloader = DataLoader(dataset, batch_size=batch_size, drop_last=True, shuffle=True)
+
+cnn_model = CNNSCA(256)
+cnn_model.load_state_dict(torch.load("./cnnsca_model.pth"))
+cnn_model.cuda()
+
+model = DiffusionSCA(t_step=t_step, trace_len=trace_len)
+model.cuda()
+
+optim = torch.optim.AdamW(model.parameters(), lr=0.001)
+mse_loss = torch.nn.MSELoss()
+ce_loss = torch.nn.CrossEntropyLoss()
+
+for epoch in range(epochs):
+    for iters, (traces, plaintext, keys, labels) in enumerate(dataloader, 0):
+        traces = traces.cuda()
+        plaintext = plaintext.cuda()
+        c = labels.cuda()
+        keys = keys.cuda()
+
+        eps = torch.randn(batch_size, trace_len).float().cuda()
+
+        t = torch.randint(low=0, high=t_step, size=(batch_size,)).long().cuda()
+        
+        alpha_hats = alpha_hat[t].reshape((-1, 1))
+
+        xt = traces * torch.sqrt(alpha_hats) + eps * torch.sqrt(1 - alpha_hats)
+        predict_eps = model(xt, t, c)
+
+        t = torch.zeros(size=(batch_size,)).long().cuda()
+                
+        alpha_hats = alpha_hat[t].reshape((-1, 1))
+        
+        xt = traces * torch.sqrt(alpha_hats) + eps * torch.sqrt(1 - alpha_hats)
+        predict_classes = cnn_model(xt - model(xt, t, c))
+
+        loss = mse_loss(predict_eps, eps) + ce_loss(predict_classes, c)
+
+        optim.zero_grad()
+        loss.backward()
+        optim.step()
+
+        if iters % 800 == 0:
+            print(f"[+] Epoch: [{epoch+1}/{epochs}] Loss: {loss.item()}")
+
+    if (epoch+1) % 10 == 0:
+        trace_n = [10, 30, 50, 100, 300, 500]
+        sample_size = 1000
+        num_batch = 100
+        num_mc = 100
+        with torch.no_grad():
+            traces_sample = torch.zeros(sample_size, trace_len).float().cuda()
+            for i in range(0, sample_size, num_batch):
+                traces_sample[i:i+num_batch] = model.sample(labels_test[i:i+num_batch], sample_size=num_batch)
+
+            metrics = evaluate_ge_sr(
+                sbox=SBOX,
+                model=cnn_model,
+                traces_test=traces_sample,
+                plaintext_test=plaintext_test[:sample_size],
+                true_key=true_key,
+                trace_n_list=trace_n,
+                num_mc=num_mc,
+                output_is_logits=True,
+            )
+            for n in metrics.keys():
+                print(f"Traces: {n:4d} | GE: {metrics[n]["GE"]:6.2f} | SR: {metrics[n]["SR"] * 100:6.2f}%")
+
+
+model.cpu().eval()
+torch.save(model.state_dict(), "./diffusionsca_modelD.pth")
