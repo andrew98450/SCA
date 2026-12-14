@@ -16,7 +16,7 @@ traces_train, plaintext_train, keys_train, labels_train = generate_sca_batch(
 
 true_key = 0x2A
 traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
-    batch_size=2000,
+    batch_size=20000,
     trace_len=300,
     noise_std=1.5,
     leakage_scale=1.0,

@@ -28,7 +28,7 @@ traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
 
 trace_len = 300
 epochs = 30
-t_step = 64
+t_step = 100
 sample_size = 25
 batch_size = 128
 
@@ -107,4 +107,4 @@ for epoch in range(epochs):
 
 
 model.cpu().eval()
-torch.save(model.state_dict(), "./diffusionscaC_model.pth")
+torch.save(model.state_dict(), "./diffusionsca_classes_model.pth")
