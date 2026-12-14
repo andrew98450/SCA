@@ -73,50 +73,45 @@ class DiffusionSCA(torch.nn.Module):
 
         return xt
 
-'''
 class GANSCAG(torch.nn.Module):
-    def __init__(self, t_step = 50, num_classes = 256, trace_len = 300) -> None:
+    def __init__(self, trace_len, num_classes = 256) -> None:
         super(GANSCAG, self).__init__()
-        self.t_step = t_step
-        self.trace_len = trace_len
-        self.time_embedding = torch.nn.Embedding(t_step, 1024)
         self.cond_embedding = torch.nn.Embedding(num_classes, 1024)
-        self.noise_predictor = torch.nn.Sequential(
-            torch.nn.Linear(trace_len + (1024 * 2), 1024),
-            torch.nn.LayerNorm(1024),
-            torch.nn.GELU(),
-            torch.nn.Linear(1024, 512),
+        self.latent = torch.nn.Sequential(
+            torch.nn.Linear(128, 256))
+        self.fc = torch.nn.Sequential(
+            torch.nn.Linear(256 + 1024, 512),
             torch.nn.LayerNorm(512),
             torch.nn.GELU(),
-            torch.nn.Linear(512, trace_len))
+            torch.nn.Linear(512, 256),
+            torch.nn.LayerNorm(256),
+            torch.nn.GELU(),
+            torch.nn.Linear(256, trace_len))
 
-    def forward(self, xt, t, c):
-        t = self.time_embedding(t)
+    def forward(self, z, c):
+        z = self.latent(z)
         c = self.cond_embedding(c)
-        x = torch.cat([xt, t, c], dim=-1)
-        x = self.noise_predictor(x)
+        x = torch.cat([z, c], dim=-1)
+        x = self.fc(x)
         return x
 
 class GANSCAD(torch.nn.Module):
-    def __init__(self, t_step = 50, num_classes = 256, trace_len = 300) -> None:
+    def __init__(self, trace_len, num_classes = 256) -> None:
         super(GANSCAD, self).__init__()
-        self.t_step = t_step
         self.trace_len = trace_len
-        self.time_embedding = torch.nn.Embedding(t_step, 1024)
         self.cond_embedding = torch.nn.Embedding(num_classes, 1024)
-        self.noise_predictor = torch.nn.Sequential(
-            torch.nn.Linear(trace_len + (1024 * 2), 1024),
-            torch.nn.LayerNorm(1024),
-            torch.nn.GELU(),
-            torch.nn.Linear(1024, 512),
+        self.fc = torch.nn.Sequential(
+            torch.nn.Linear(trace_len + 1024, 512),
             torch.nn.LayerNorm(512),
             torch.nn.GELU(),
-            torch.nn.Linear(512, trace_len))
+            torch.nn.Linear(512, 256),
+            torch.nn.LayerNorm(256),
+            torch.nn.GELU(),
+            torch.nn.Linear(256, 1),
+            torch.nn.Sigmoid())
 
-    def forward(self, xt, t, c):
-        t = self.time_embedding(t)
+    def forward(self, x, c):
         c = self.cond_embedding(c)
-        x = torch.cat([xt, t, c], dim=-1)
-        x = self.noise_predictor(x)
+        x = torch.cat([x, c], dim=-1)
+        x = self.fc(x)
         return x
-'''
