@@ -16,7 +16,7 @@ traces_train, plaintext_train, keys_train, labels_train = generate_sca_batch(
 
 true_key = 0x2A
 traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
-    batch_size=2000,
+    batch_size=20000,
     trace_len=300,
     noise_std=1.5,
     leakage_scale=1.0,
@@ -86,7 +86,7 @@ for epoch in range(epochs):
         trace_n = [10, 30, 50, 100, 300, 500]
         sample_size = 1000
         num_batch = 100
-        num_mc = 100
+        num_mc = 50
         with torch.no_grad():
             traces_sample = torch.zeros(sample_size, trace_len).float().cuda()
             for i in range(0, sample_size, num_batch):
@@ -107,4 +107,4 @@ for epoch in range(epochs):
 
 
 model.cpu().eval()
-torch.save(model.state_dict(), "./diffusionsca_modelD.pth")
+torch.save(model.state_dict(), "./diffusionscaC_model.pth")
