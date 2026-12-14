@@ -27,9 +27,9 @@ traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
 )
 
 trace_len = 300
-epochs = 200
+epochs = 60
 sample_size = 25
-batch_size = 128
+batch_size = 64
 
 dataset = TensorDataset(traces_train, plaintext_train, keys_train, labels_train)
 dataloader = DataLoader(dataset, batch_size=batch_size, drop_last=True, shuffle=True)

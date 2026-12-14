@@ -78,9 +78,9 @@ class GANSCAG(torch.nn.Module):
         super(GANSCAG, self).__init__()
         self.cond_embedding = torch.nn.Embedding(num_classes, 1024)
         self.latent = torch.nn.Sequential(
-            torch.nn.Linear(128, 512))
+            torch.nn.Linear(128, 1024))
         self.fc = torch.nn.Sequential(
-            torch.nn.Linear(512 + 1024, 1024),
+            torch.nn.Linear(1024 + 1024, 1024),
             torch.nn.LayerNorm(1024),
             torch.nn.GELU(),
             torch.nn.Linear(1024, 512),
