@@ -27,7 +27,7 @@ traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
 )
 
 trace_len = 300
-epochs = 60
+epochs = 30
 sample_size = 25
 batch_size = 128
 
@@ -44,7 +44,7 @@ g_model.cuda()
 d_model = GANSCAD(trace_len=trace_len, num_classes=256)
 d_model.cuda()
 
-g_optim = torch.optim.Adam(g_model.parameters(), lr=0.0002, betas=(0.5, 0.999))
+g_optim = torch.optim.Adam(g_model.parameters(), lr=0.001, betas=(0.5, 0.999))
 d_optim = torch.optim.Adam(d_model.parameters(), lr=0.0002, betas=(0.5, 0.999))
 
 loss_fn = torch.nn.BCELoss()
@@ -85,7 +85,7 @@ for epoch in range(epochs):
         trace_n = [10, 30, 50, 100, 300, 500]
         sample_size = 1000
         num_batch = 100
-        num_mc = 100
+        num_mc = 50
         with torch.no_grad():
             traces_sample = torch.zeros(sample_size, trace_len).float().cuda()
             for i in range(0, sample_size, num_batch):

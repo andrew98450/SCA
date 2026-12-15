@@ -115,3 +115,59 @@ class GANSCAD(torch.nn.Module):
         x = torch.cat([x, c], dim=-1)
         x = self.fc(x)
         return x
+
+class VAESCAEncoder(torch.nn.Module):
+    def __init__(self, trace_len, num_classes = 256) -> None:
+        super(VAESCAEncoder, self).__init__()
+        self.cond_embedding = torch.nn.Embedding(num_classes, 1024)
+        self.fc = torch.nn.Sequential(
+            torch.nn.Linear(trace_len + 1024, 1024),
+            torch.nn.LayerNorm(1024),
+            torch.nn.GELU(),
+            torch.nn.Linear(1024, 512),
+            torch.nn.LayerNorm(512),
+            torch.nn.GELU())
+        self.fc_mu = torch.nn.Linear(512, 128)
+        self.fc_std = torch.nn.Linear(512, 128)
+
+
+    def forward(self, x, c):
+        c = self.cond_embedding(c)
+        x = torch.cat([x, c], dim=-1)
+        x = self.fc(x)
+        mu = self.fc_mu(x)
+        std = torch.exp(self.fc_std(x))
+        eps = torch.randn_like(mu)
+        z = mu + (std * eps)
+        return z, (mu, std)
+
+class VAESCADecoder(torch.nn.Module):
+    def __init__(self, trace_len, num_classes = 256) -> None:
+        super(VAESCADecoder, self).__init__()
+        self.trace_len = trace_len
+        self.cond_embedding = torch.nn.Embedding(num_classes, 1024)
+        self.fc = torch.nn.Sequential(
+            torch.nn.Linear(128 + 1024, 1024),
+            torch.nn.LayerNorm(1024),
+            torch.nn.GELU(),
+            torch.nn.Linear(1024, 512),
+            torch.nn.LayerNorm(512),
+            torch.nn.GELU(),
+            torch.nn.Linear(512, trace_len))
+
+    def forward(self, z, c):
+        c = self.cond_embedding(c)
+        x = torch.cat([z, c], dim=-1)
+        x = self.fc(x)
+        return x
+
+class VAESCA(torch.nn.Module):
+    def __init__(self, trace_len, num_classes = 256) -> None:
+        super(VAESCA, self).__init__()
+        self.encoder = VAESCAEncoder(trace_len, num_classes)
+        self.decoder = VAESCADecoder(trace_len, num_classes)
+
+    def forward(self, x, c):
+        z, (mu, std) = self.encoder(x, c)
+        x = self.decoder(z, c)
+        return x, (mu, std)
