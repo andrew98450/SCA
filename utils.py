@@ -260,3 +260,21 @@ def evaluate_ge_sr(
         }
 
     return results
+
+traces_train, plaintext_train, keys_train, labels_train = generate_sca_batch(
+    batch_size=80000,
+    trace_len=300,
+    noise_std=1.5,
+    leakage_scale=1.0,
+    leakage_idx=150,
+    jitter=2,
+    fixed_key=None,
+    seed=42,
+)
+
+import matplotlib.pyplot as plt
+plt.figure(figsize=(5,3))
+plt.plot(traces_train[0].cpu().numpy())
+plt.axis("off")
+plt.savefig("trace.png")
+plt.close()
