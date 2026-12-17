@@ -2,7 +2,7 @@ import torch
 from torch.utils.data import TensorDataset, DataLoader
 from model import CNNSCA
 from utils import generate_sca_batch, evaluate_ge_sr, SBOX
-trace_len = 1400
+trace_len = 300
 
 traces_train, plaintext_train, keys_train, labels_train = generate_sca_batch(
     batch_size=100000,
@@ -53,7 +53,7 @@ for epoch in range(epochs):
             print(f"[+] Epoch: [{epoch+1}/{epochs}] Loss: {loss.item()}")
             trace_n = [10, 50, 100]
             true_key = 0x2A
-            num_mc = 10
+            num_mc = 50
 
             metrics = evaluate_ge_sr(
                 sbox=SBOX,

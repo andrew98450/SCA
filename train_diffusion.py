@@ -2,10 +2,10 @@ import torch
 from torch.utils.data import TensorDataset, DataLoader
 from model import CNNSCA, DiffusionSCA
 from utils import generate_sca_batch, evaluate_ge_sr, SBOX
-trace_len = 1400
+trace_len = 300
 
 traces_train, plaintext_train, keys_train, labels_train = generate_sca_batch(
-    batch_size=80000,
+    batch_size=100000,
     trace_len=trace_len,
     noise_std=1.5,
     leakage_scale=1.0,
@@ -76,10 +76,12 @@ for epoch in range(epochs):
         num_batch = 100
         num_mc = 50
         with torch.no_grad():
+            SBOX = SBOX.cuda()
             plaintext_sample = torch.randint(low=0, high=256, size=(sample_size,)).long().cuda()
             traces_sample = torch.zeros(sample_size, trace_len).float().cuda()
+            c = SBOX[plaintext_sample ^ true_key]
             for i in range(0, sample_size, num_batch):
-                traces_sample[i:i+num_batch] = model.sample(labels_test[i:i+num_batch], sample_size=num_batch)
+                traces_sample[i:i+num_batch] = model.sample(c[i:i+num_batch], sample_size=num_batch)
 
             metrics = evaluate_ge_sr(
                 sbox=SBOX,

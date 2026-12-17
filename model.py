@@ -4,17 +4,13 @@ class CNNSCA(torch.nn.Module):
     def __init__(self, num_classes):
         super(CNNSCA, self).__init__()
         self.conv = torch.nn.Sequential(
-            torch.nn.Conv1d(1, 64, 3, padding=1),
-            torch.nn.GroupNorm(8, 64),
-            torch.nn.GELU(),
-            torch.nn.MaxPool1d(2),
-            torch.nn.Conv1d(64, 128, 3, padding=1),
-            torch.nn.GroupNorm(16, 128),
-            torch.nn.GELU(),
+            torch.nn.Conv1d(1, 128, 3, padding=1),
+            torch.nn.GroupNorm(8, 128),
+            torch.nn.SiLU(),
             torch.nn.MaxPool1d(2),
             torch.nn.Conv1d(128, 256, 3, padding=1),
-            torch.nn.GroupNorm(32, 256),
-            torch.nn.GELU(),
+            torch.nn.GroupNorm(8, 256),
+            torch.nn.SiLU(),
             torch.nn.MaxPool1d(2))
         self.fc = torch.nn.Sequential(
             torch.nn.Flatten(),
@@ -36,10 +32,10 @@ class DiffusionSCA(torch.nn.Module):
         self.noise_predictor = torch.nn.Sequential(
             torch.nn.Linear(trace_len + (1024 * 2), 1024),
             torch.nn.LayerNorm(1024),
-            torch.nn.GELU(),
+            torch.nn.SiLU(),
             torch.nn.Linear(1024, 512),
             torch.nn.LayerNorm(512),
-            torch.nn.GELU(),
+            torch.nn.SiLU(),
             torch.nn.Linear(512, trace_len))
 
     def forward(self, xt, t, c):
@@ -79,10 +75,10 @@ class VAESCAEncoder(torch.nn.Module):
         self.fc = torch.nn.Sequential(
             torch.nn.Linear(trace_len + 1024, 1024),
             torch.nn.LayerNorm(1024),
-            torch.nn.GELU(),
+            torch.nn.SiLU(),
             torch.nn.Linear(1024, 512),
             torch.nn.LayerNorm(512),
-            torch.nn.GELU())
+            torch.nn.SiLU())
         self.fc_mu = torch.nn.Linear(512, 128)
         self.fc_std = torch.nn.Linear(512, 128)
 
@@ -105,10 +101,10 @@ class VAESCADecoder(torch.nn.Module):
         self.fc = torch.nn.Sequential(
             torch.nn.Linear(128 + 1024, 1024),
             torch.nn.LayerNorm(1024),
-            torch.nn.GELU(),
+            torch.nn.SiLU(),
             torch.nn.Linear(1024, 512),
             torch.nn.LayerNorm(512),
-            torch.nn.GELU(),
+            torch.nn.SiLU(),
             torch.nn.Linear(512, trace_len))
 
     def forward(self, z, c):
