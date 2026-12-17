@@ -1,7 +1,5 @@
 import torch
 import torch.nn.functional as F
-import h5py
-import numpy as np
 
 SBOX = torch.tensor(
     [
@@ -27,17 +25,6 @@ SBOX = torch.tensor(
 
 HW_TABLE = torch.tensor([bin(i).count("1") for i in range(256)], dtype=torch.float32)
 
-def load_ascadv1(file_path='./ascad-variable.h5'):
-    # Load ASCAD dataset
-    with h5py.File(file_path, 'r') as f:
-        train_X = torch.from_numpy(np.array(f['Profiling_traces/traces'])).float()
-        train_y = torch.from_numpy(np.array(f['Profiling_traces/labels'])).long()
-        test_X = torch.from_numpy(np.array(f["Attack_traces/traces"])).float()
-        test_y = torch.from_numpy(np.array(f["Attack_traces/labels"])).long()
-
-        train_X = (train_X - torch.mean(train_X)) / torch.std(train_X)
-        test_X = (test_X - torch.mean(test_X)) / torch.std(test_X)
-    return (train_X, train_y), (test_X, test_y)
 
 def generate_sca_batch(
     batch_size: int = 64,
