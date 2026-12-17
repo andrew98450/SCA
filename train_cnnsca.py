@@ -2,10 +2,11 @@ import torch
 from torch.utils.data import TensorDataset, DataLoader
 from model import CNNSCA
 from utils import generate_sca_batch, evaluate_ge_sr, SBOX
+trace_len = 1400
 
 traces_train, plaintext_train, keys_train, labels_train = generate_sca_batch(
-    batch_size=80000,
-    trace_len=300,
+    batch_size=100000,
+    trace_len=trace_len,
     noise_std=1.5,
     leakage_scale=1.0,
     leakage_idx=150,
@@ -17,7 +18,7 @@ traces_train, plaintext_train, keys_train, labels_train = generate_sca_batch(
 true_key = 0x2A
 traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
     batch_size=20000,
-    trace_len=300,
+    trace_len=trace_len,
     noise_std=1.5,
     leakage_scale=1.0,
     leakage_idx=150,
@@ -28,7 +29,7 @@ traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
 
 trace_len = 300
 epochs = 10
-dataset = TensorDataset(traces_train, plaintext_train, keys_train, labels_train)
+dataset = TensorDataset(traces_train, labels_train)
 dataloader = DataLoader(dataset, batch_size=128, drop_last=True, shuffle=True)
 
 model = CNNSCA(256)
@@ -37,10 +38,8 @@ optim = torch.optim.Adam(model.parameters(), lr=0.001)
 loss_fn = torch.nn.CrossEntropyLoss()
 
 for epoch in range(epochs):
-    for iters, (traces, plaintext, keys, labels) in enumerate(dataloader, 0):
+    for iters, (traces, labels) in enumerate(dataloader, 0):
         traces = traces.cuda()
-        keys = keys.cuda()
-        plaintext = plaintext.cuda()
         labels = labels.cuda()
         
         predict = model(traces)

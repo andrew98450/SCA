@@ -2,10 +2,11 @@ import torch
 from torch.utils.data import TensorDataset, DataLoader
 from model import CNNSCA, DiffusionSCA
 from utils import generate_sca_batch, evaluate_ge_sr, SBOX
+trace_len = 1400
 
 traces_train, plaintext_train, keys_train, labels_train = generate_sca_batch(
     batch_size=80000,
-    trace_len=300,
+    trace_len=trace_len,
     noise_std=1.5,
     leakage_scale=1.0,
     leakage_idx=150,
@@ -17,7 +18,7 @@ traces_train, plaintext_train, keys_train, labels_train = generate_sca_batch(
 true_key = 0x2A
 traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
     batch_size=20000,
-    trace_len=300,
+    trace_len=trace_len,
     noise_std=1.5,
     leakage_scale=1.0,
     leakage_idx=150,
@@ -26,7 +27,6 @@ traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
     seed=1042,
 )
 
-trace_len = 300
 epochs = 60
 t_step = 50
 sample_size = 25
@@ -36,7 +36,7 @@ betas = torch.linspace(0.0001, 0.2, steps=t_step).float().cuda()
 alpha = 1 - betas
 alpha_hat = torch.cumprod(alpha, dim=0)
 
-dataset = TensorDataset(traces_train, plaintext_train, keys_train, labels_train)
+dataset = TensorDataset(traces_train, labels_train)
 dataloader = DataLoader(dataset, batch_size=batch_size, drop_last=True, shuffle=True)
 
 cnn_model = CNNSCA(256)
@@ -51,11 +51,9 @@ mse_loss = torch.nn.MSELoss()
 ce_loss = torch.nn.CrossEntropyLoss()
 
 for epoch in range(epochs):
-    for iters, (traces, plaintext, keys, labels) in enumerate(dataloader, 0):
+    for iters, (traces, labels) in enumerate(dataloader, 0):
         traces = traces.cuda()
-        plaintext = plaintext.cuda()
         c = labels.cuda()
-        keys = keys.cuda()
 
         eps = torch.randn(batch_size, trace_len).float().cuda()
 
@@ -88,6 +86,7 @@ for epoch in range(epochs):
         num_batch = 100
         num_mc = 50
         with torch.no_grad():
+            plaintext_sample = torch.randint(low=0, high=256, size=(sample_size,)).long().cuda()
             traces_sample = torch.zeros(sample_size, trace_len).float().cuda()
             for i in range(0, sample_size, num_batch):
                 traces_sample[i:i+num_batch] = model.sample(labels_test[i:i+num_batch], sample_size=num_batch)
@@ -96,7 +95,7 @@ for epoch in range(epochs):
                 sbox=SBOX,
                 model=cnn_model,
                 traces_test=traces_sample,
-                plaintext_test=plaintext_test[:sample_size],
+                plaintext_test=plaintext_sample,
                 true_key=true_key,
                 trace_n_list=trace_n,
                 num_mc=num_mc,
