@@ -2,11 +2,12 @@ import torch
 from torch.utils.data import TensorDataset, DataLoader
 from model import CNNSCA, VAESCA
 from utils import generate_sca_batch, evaluate_ge_sr, SBOX
+trace_len = 800
 
 traces_train, plaintext_train, keys_train, labels_train = generate_sca_batch(
-    batch_size=80000,
-    trace_len=300,
-    noise_std=1.5,
+    batch_size=100000,
+    trace_len=trace_len,
+    noise_std=2.0,
     leakage_scale=1.0,
     leakage_idx=150,
     jitter=2,
@@ -16,9 +17,9 @@ traces_train, plaintext_train, keys_train, labels_train = generate_sca_batch(
 
 true_key = 0x2A
 traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
-    batch_size=2000,
-    trace_len=300,
-    noise_std=1.5,
+    batch_size=20000,
+    trace_len=trace_len,
+    noise_std=2.0,
     leakage_scale=1.0,
     leakage_idx=150,
     jitter=2,
@@ -26,7 +27,7 @@ traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
     seed=1042,
 )
 
-trace_len = 300
+
 epochs = 30
 sample_size = 25
 batch_size = 128

@@ -48,7 +48,7 @@ class DiffusionSCA(torch.nn.Module):
     
     def sample(self, labels, sample_size = 25, use_cuda = True):
         xt = torch.randn(sample_size, self.trace_len).float()
-        betas = torch.linspace(0.0001, 0.2, steps=self.t_step).float()
+        betas = torch.linspace(0.001, 0.2, steps=self.t_step).float()
         c = labels.clone()
         if use_cuda:
             xt = xt.cuda()
@@ -69,11 +69,58 @@ class DiffusionSCA(torch.nn.Module):
 
         return xt
 
+class DiffusionLSCA(torch.nn.Module):
+    def __init__(self, t_step = 50, num_classes = 256, latent_dim = 128) -> None:
+        super(DiffusionLSCA, self).__init__()
+        self.t_step = t_step
+        self.latent_dim = latent_dim
+        self.time_embedding = torch.nn.Embedding(t_step, 1024)
+        self.cond_embedding = torch.nn.Embedding(num_classes, 1024)
+        self.noise_predictor = torch.nn.Sequential(
+            torch.nn.Linear(latent_dim + (1024 * 2), 1024),
+            torch.nn.LayerNorm(1024),
+            torch.nn.SiLU(),
+            torch.nn.Linear(1024, 1024),
+            torch.nn.LayerNorm(1024),
+            torch.nn.SiLU(),
+            torch.nn.Linear(1024, latent_dim))
+
+    def forward(self, xt, t, c):
+        t = self.time_embedding(t)
+        c = self.cond_embedding(c)
+        x = torch.cat([xt, t, c], dim=-1)
+        x = self.noise_predictor(x)
+        return x
+    
+    def sample(self, labels, decoder, sample_size = 25, use_cuda = True):
+        xt = torch.randn(sample_size, self.latent_dim).float()
+        betas = torch.linspace(0.001, 0.2, steps=self.t_step).float()
+        c = labels.clone()
+        if use_cuda:
+            xt = xt.cuda()
+            c = c.cuda()
+            betas = betas.cuda()
+
+        alpha = 1 - betas
+        alpha_hat = torch.cumprod(alpha, dim=0)
+        sigma = betas.sqrt()
+        for i in reversed(range(self.t_step)):
+            z = torch.randn_like(xt) if i > 0 else torch.zeros_like(xt)
+            t = torch.full((sample_size,), i).long()
+            if use_cuda:
+                t = t.cuda()
+
+            lambdas = (1 - alpha[i]) / torch.sqrt(1 - alpha_hat[i])
+            xt = (1 / torch.sqrt(alpha[i])) * (xt - (lambdas * self(xt, t, c))) + (z * sigma[i])
+
+        xt = decoder(xt, c)
+        return xt
+
 class VAESCAEncoder(torch.nn.Module):
     def __init__(self, trace_len) -> None:
         super(VAESCAEncoder, self).__init__()
         self.fc = torch.nn.Sequential(
-            torch.nn.Linear(trace_len + 1024, 1024),
+            torch.nn.Linear(trace_len, 1024),
             torch.nn.LayerNorm(1024),
             torch.nn.SiLU(),
             torch.nn.Linear(1024, 1024),

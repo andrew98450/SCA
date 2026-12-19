@@ -7,7 +7,7 @@ trace_len = 800
 traces_train, plaintext_train, keys_train, labels_train = generate_sca_batch(
     batch_size=100000,
     trace_len=trace_len,
-    noise_std=1.5,
+    noise_std=2.0,
     leakage_scale=1.0,
     leakage_idx=150,
     jitter=2,
@@ -19,7 +19,7 @@ true_key = 0x2A
 traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
     batch_size=20000,
     trace_len=trace_len,
-    noise_std=1.5,
+    noise_std=2.0,
     leakage_scale=1.0,
     leakage_idx=150,
     jitter=2,
@@ -28,11 +28,11 @@ traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
 )
 
 epochs = 30
-t_step = 100
+t_step = 60
 sample_size = 25
 batch_size = 128
 
-betas = torch.linspace(0.0001, 0.2, steps=t_step).float().cuda()
+betas = torch.linspace(0.001, 0.2, steps=t_step).float().cuda()
 alpha = 1 - betas
 alpha_hat = torch.cumprod(alpha, dim=0)
 
