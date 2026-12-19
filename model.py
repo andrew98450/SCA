@@ -4,14 +4,15 @@ class CNNSCA(torch.nn.Module):
     def __init__(self, num_classes):
         super(CNNSCA, self).__init__()
         self.conv = torch.nn.Sequential(
-            torch.nn.Conv1d(1, 128, 3, padding=1),
-            torch.nn.GroupNorm(8, 128),
+            torch.nn.Conv1d(1, 64, 3, stride=2, padding=1),
+            torch.nn.BatchNorm1d(64),
             torch.nn.SiLU(),
-            torch.nn.MaxPool1d(2),
-            torch.nn.Conv1d(128, 256, 3, padding=1),
-            torch.nn.GroupNorm(8, 256),
+            torch.nn.Conv1d(64, 128, 3, stride=2, padding=1),
+            torch.nn.BatchNorm1d(128),
             torch.nn.SiLU(),
-            torch.nn.MaxPool1d(2))
+            torch.nn.Conv1d(128, 256, 3, stride=2, padding=1),
+            torch.nn.BatchNorm1d(256),
+            torch.nn.SiLU())
         self.fc = torch.nn.Sequential(
             torch.nn.Flatten(),
             torch.nn.LazyLinear(num_classes))
@@ -32,11 +33,11 @@ class DiffusionSCA(torch.nn.Module):
         self.noise_predictor = torch.nn.Sequential(
             torch.nn.Linear(trace_len + (1024 * 2), 1024),
             torch.nn.LayerNorm(1024),
-            torch.nn.SiLU(),
-            torch.nn.Linear(1024, 512),
-            torch.nn.LayerNorm(512),
-            torch.nn.SiLU(),
-            torch.nn.Linear(512, trace_len))
+            torch.nn.GELU(),
+            torch.nn.Linear(1024, 1024),
+            torch.nn.LayerNorm(1024),
+            torch.nn.GELU(),
+            torch.nn.Linear(1024, trace_len))
 
     def forward(self, xt, t, c):
         t = self.time_embedding(t)
@@ -69,23 +70,20 @@ class DiffusionSCA(torch.nn.Module):
         return xt
 
 class VAESCAEncoder(torch.nn.Module):
-    def __init__(self, trace_len, num_classes = 256) -> None:
+    def __init__(self, trace_len) -> None:
         super(VAESCAEncoder, self).__init__()
-        self.cond_embedding = torch.nn.Embedding(num_classes, 1024)
         self.fc = torch.nn.Sequential(
             torch.nn.Linear(trace_len + 1024, 1024),
             torch.nn.LayerNorm(1024),
             torch.nn.SiLU(),
-            torch.nn.Linear(1024, 512),
-            torch.nn.LayerNorm(512),
+            torch.nn.Linear(1024, 1024),
+            torch.nn.LayerNorm(1024),
             torch.nn.SiLU())
-        self.fc_mu = torch.nn.Linear(512, 128)
-        self.fc_std = torch.nn.Linear(512, 128)
+        self.fc_mu = torch.nn.Linear(1024, 128)
+        self.fc_std = torch.nn.Linear(1024, 128)
 
 
-    def forward(self, x, c):
-        c = self.cond_embedding(c)
-        x = torch.cat([x, c], dim=-1)
+    def forward(self, x):
         x = self.fc(x)
         mu = self.fc_mu(x)
         std = torch.exp(self.fc_std(x))
@@ -102,10 +100,10 @@ class VAESCADecoder(torch.nn.Module):
             torch.nn.Linear(128 + 1024, 1024),
             torch.nn.LayerNorm(1024),
             torch.nn.SiLU(),
-            torch.nn.Linear(1024, 512),
-            torch.nn.LayerNorm(512),
+            torch.nn.Linear(1024, 1024),
+            torch.nn.LayerNorm(1024),
             torch.nn.SiLU(),
-            torch.nn.Linear(512, trace_len))
+            torch.nn.Linear(1024, trace_len))
 
     def forward(self, z, c):
         c = self.cond_embedding(c)
@@ -116,10 +114,10 @@ class VAESCADecoder(torch.nn.Module):
 class VAESCA(torch.nn.Module):
     def __init__(self, trace_len, num_classes = 256) -> None:
         super(VAESCA, self).__init__()
-        self.encoder = VAESCAEncoder(trace_len, num_classes)
+        self.encoder = VAESCAEncoder(trace_len)
         self.decoder = VAESCADecoder(trace_len, num_classes)
 
     def forward(self, x, c):
-        z, (mu, std) = self.encoder(x, c)
+        z, (mu, std) = self.encoder(x)
         x = self.decoder(z, c)
         return x, (mu, std)

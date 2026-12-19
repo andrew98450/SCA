@@ -2,7 +2,7 @@ import torch
 from torch.utils.data import TensorDataset, DataLoader
 from model import CNNSCA
 from utils import generate_sca_batch, evaluate_ge_sr, SBOX
-trace_len = 300
+trace_len = 800
 
 traces_train, plaintext_train, keys_train, labels_train = generate_sca_batch(
     batch_size=100000,
@@ -27,7 +27,6 @@ traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
     seed=1042,
 )
 
-trace_len = 300
 epochs = 10
 dataset = TensorDataset(traces_train, labels_train)
 dataloader = DataLoader(dataset, batch_size=128, drop_last=True, shuffle=True)

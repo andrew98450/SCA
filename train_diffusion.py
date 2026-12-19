@@ -2,7 +2,7 @@ import torch
 from torch.utils.data import TensorDataset, DataLoader
 from model import CNNSCA, DiffusionSCA
 from utils import generate_sca_batch, evaluate_ge_sr, SBOX
-trace_len = 300
+trace_len = 800
 
 traces_train, plaintext_train, keys_train, labels_train = generate_sca_batch(
     batch_size=100000,
@@ -27,7 +27,7 @@ traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
     seed=1042,
 )
 
-epochs = 60
+epochs = 30
 t_step = 50
 sample_size = 25
 batch_size = 128
@@ -58,7 +58,7 @@ for epoch in range(epochs):
         
         alpha_hats = alpha_hat[t].reshape((-1, 1))
 
-        eps = torch.randn(batch_size, trace_len).float().cuda()
+        eps = torch.normal(mean=0.0, std=1.0, size=(batch_size, trace_len)).float().cuda()
         xt = traces * torch.sqrt(alpha_hats) + eps * torch.sqrt(1 - alpha_hats)
         predict_eps = model(xt, t, c)
         loss = loss_fn(predict_eps, eps)
