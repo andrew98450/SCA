@@ -66,7 +66,7 @@ for epoch in range(epochs):
         trace_n = [10, 30, 50, 100, 300, 500]
         sample_size = 1000
         num_batch = 100
-        num_mc = 100
+        num_mc = 300
         with torch.no_grad():
             traces_sample = torch.zeros(sample_size, trace_len).float().cuda()
             for i in range(0, sample_size, num_batch):
