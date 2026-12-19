@@ -33,10 +33,10 @@ class DiffusionSCA(torch.nn.Module):
         self.noise_predictor = torch.nn.Sequential(
             torch.nn.Linear(trace_len + (1024 * 2), 1024),
             torch.nn.LayerNorm(1024),
-            torch.nn.GELU(),
+            torch.nn.SiLU(),
             torch.nn.Linear(1024, 1024),
             torch.nn.LayerNorm(1024),
-            torch.nn.GELU(),
+            torch.nn.SiLU(),
             torch.nn.Linear(1024, trace_len))
 
     def forward(self, xt, t, c):
@@ -48,7 +48,7 @@ class DiffusionSCA(torch.nn.Module):
     
     def sample(self, labels, sample_size = 25, use_cuda = True):
         xt = torch.randn(sample_size, self.trace_len).float()
-        betas = torch.linspace(0.0001, 0.2, steps=self.t_step).float()
+        betas = torch.linspace(0.001, 0.2, steps=self.t_step).float()
         c = labels.clone()
         if use_cuda:
             xt = xt.cuda()
