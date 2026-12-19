@@ -42,7 +42,7 @@ cnn_model.cuda()
 model = VAESCA(trace_len=trace_len, num_classes=256)
 model.cuda()
 
-optim = torch.optim.AdamW(model.parameters(), lr=0.001)
+optim = torch.optim.AdamW(model.parameters(), lr=0.0002)
 loss_fn = torch.nn.MSELoss()
 
 for epoch in range(epochs):
