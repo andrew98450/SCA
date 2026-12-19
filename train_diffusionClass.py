@@ -27,7 +27,7 @@ traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
     seed=1042,
 )
 
-epochs = 100
+epochs = 30
 t_step = 50
 sample_size = 25
 batch_size = 128
