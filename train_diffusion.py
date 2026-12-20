@@ -28,11 +28,11 @@ traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
 )
 
 epochs = 30
-t_step = 60
+t_step = 50
 sample_size = 25
 batch_size = 128
 
-betas = torch.linspace(0.0001, 0.2, steps=t_step).float().cuda()
+betas = torch.linspace(0.001, 0.2, steps=t_step).float().cuda()
 alpha = 1 - betas
 alpha_hat = torch.cumprod(alpha, dim=0)
 
@@ -74,7 +74,7 @@ for epoch in range(epochs):
         trace_n = [10, 30, 50, 100, 300, 500]
         sample_size = 1000
         num_batch = 100
-        num_mc = 100
+        num_mc = 50
         with torch.no_grad():
             SBOX = SBOX.cuda()
             plaintext_sample = torch.randint(low=0, high=256, size=(sample_size,)).long().cuda()
