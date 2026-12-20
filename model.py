@@ -94,7 +94,7 @@ class DiffusionLSCA(torch.nn.Module):
     
     def sample(self, labels, decoder, sample_size = 25, use_cuda = True):
         xt = torch.randn(sample_size, self.latent_dim).float()
-        betas = torch.linspace(0.001, 0.2, steps=self.t_step).float()
+        betas = torch.linspace(0.0001, 0.2, steps=self.t_step).float()
         c = labels.clone()
         if use_cuda:
             xt = xt.cuda()
