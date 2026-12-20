@@ -28,10 +28,10 @@ class DiffusionSCA(torch.nn.Module):
         super(DiffusionSCA, self).__init__()
         self.t_step = t_step
         self.trace_len = trace_len
-        self.time_embedding = torch.nn.Embedding(t_step, 512)
-        self.cond_embedding = torch.nn.Embedding(num_classes, 512)
+        self.time_embedding = torch.nn.Embedding(t_step, 1024)
+        self.cond_embedding = torch.nn.Embedding(num_classes, 1024)
         self.noise_predictor = torch.nn.Sequential(
-            torch.nn.Linear(trace_len + (512 * 2), 1024),
+            torch.nn.Linear(trace_len + (1024 * 2), 1024),
             torch.nn.LayerNorm(1024),
             torch.nn.SiLU(),
             torch.nn.Linear(1024, 1024),

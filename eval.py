@@ -5,7 +5,7 @@ from utils import evaluate_ge_sr, SBOX
 true_key = 0x35
 
 trace_len = 800
-t_step = 60
+t_step = 50
 
 SBOX = SBOX.cuda()
 
@@ -18,7 +18,7 @@ cnn_model.load_state_dict(torch.load("./cnnsca_model.pth"))
 cnn_model.cuda()
 
 trace_n = [10, 50, 100, 300, 500]
-num_mc = 3000
+num_mc = 500
 num_batch = 100
 sample_size = 1000
 
