@@ -7,7 +7,7 @@ trace_len = 800
 traces_train, plaintext_train, keys_train, labels_train = generate_sca_batch(
     batch_size=100000,
     trace_len=trace_len,
-    noise_std=2.0,
+    noise_std=1.5,
     leakage_scale=1.0,
     leakage_idx=150,
     jitter=2,
@@ -19,13 +19,14 @@ true_key = 0x2A
 traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
     batch_size=20000,
     trace_len=trace_len,
-    noise_std=2.0,
+    noise_std=1.5,
     leakage_scale=1.0,
     leakage_idx=150,
     jitter=2,
     fixed_key=true_key,
     seed=1042,
 )
+
 
 
 epochs = 10

@@ -7,7 +7,7 @@ trace_len = 800
 traces_train, plaintext_train, keys_train, labels_train = generate_sca_batch(
     batch_size=100000,
     trace_len=trace_len,
-    noise_std=2.0,
+    noise_std=1.5,
     leakage_scale=1.0,
     leakage_idx=150,
     jitter=2,
@@ -19,13 +19,14 @@ true_key = 0x2A
 traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
     batch_size=20000,
     trace_len=trace_len,
-    noise_std=2.0,
+    noise_std=1.5,
     leakage_scale=1.0,
     leakage_idx=150,
     jitter=2,
     fixed_key=true_key,
     seed=1042,
 )
+
 
 epochs = 30
 t_step = 60
@@ -51,7 +52,7 @@ vae_model.cuda()
 model = DiffusionLSCA(t_step=t_step, num_classes=256, latent_dim=latent_dim)
 model.cuda()
 
-optim = torch.optim.AdamW(model.parameters(), lr=0.001)
+optim = torch.optim.AdamW(model.parameters(), lr=0.0002)
 loss_fn = torch.nn.MSELoss()
 
 for epoch in range(epochs):
@@ -78,7 +79,7 @@ for epoch in range(epochs):
         if iters % 800 == 0:
             print(f"[+] Epoch: [{epoch+1}/{epochs}] Loss: {loss.item()}")
 
-    if (epoch+1) % 2 == 0:
+    if (epoch+1) % 10 == 0:
         trace_n = [10, 30, 50, 100, 300, 500]
         sample_size = 1000
         num_batch = 100
