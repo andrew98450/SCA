@@ -6,8 +6,8 @@ from utils import evaluate_ge_sr, SBOX
 
 true_key = random.randint(0, 255)
 
-trace_len = 300
-t_step = 50
+trace_len = 800
+t_step = 60
 
 SBOX = SBOX.cuda()
 

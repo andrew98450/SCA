@@ -1,11 +1,11 @@
 import torch
-from model import CNNSCA, DiffusionSCA, GANSCAG, VAESCA
-from utils import generate_sca_batch, evaluate_ge_sr, SBOX
+from model import CNNSCA, DiffusionSCA, VAESCA
+from utils import evaluate_ge_sr, SBOX
 
 true_key = 0x35
 
-trace_len = 300
-t_step = 50
+trace_len = 800
+t_step = 60
 
 SBOX = SBOX.cuda()
 
@@ -18,7 +18,7 @@ cnn_model.load_state_dict(torch.load("./cnnsca_model.pth"))
 cnn_model.cuda()
 
 trace_n = [10, 50, 100, 300, 500]
-num_mc = 100
+num_mc = 1000
 num_batch = 100
 sample_size = 1000
 
