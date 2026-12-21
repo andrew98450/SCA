@@ -7,7 +7,7 @@ trace_len = 800
 traces_train, plaintext_train, keys_train, labels_train = generate_sca_batch(
     batch_size=100000,
     trace_len=trace_len,
-    noise_std=3.0,
+    noise_std=1.5,
     leakage_scale=1.0,
     leakage_idx=512,
     jitter=2,
@@ -19,7 +19,7 @@ true_key = 0x2A
 traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
     batch_size=20000,
     trace_len=trace_len,
-    noise_std=3.0,
+    noise_std=1.5,
     leakage_scale=1.0,
     leakage_idx=512,
     jitter=2,
@@ -27,7 +27,7 @@ traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
     seed=1042,
 )
 
-epochs = 30
+epochs = 60
 t_step = 50
 sample_size = 25
 batch_size = 128
@@ -46,7 +46,7 @@ cnn_model.cuda()
 model = DiffusionSCA(t_step=t_step, trace_len=trace_len)
 model.cuda()
 
-optim = torch.optim.AdamW(model.parameters(), lr=0.0002)
+optim = torch.optim.AdamW(model.parameters(), lr=0.001)
 loss_fn = torch.nn.MSELoss()
 
 for epoch in range(epochs):
@@ -74,7 +74,7 @@ for epoch in range(epochs):
         trace_n = [10, 30, 50, 100, 300, 500]
         sample_size = 1000
         num_batch = 100
-        num_mc = 100
+        num_mc = 50
         with torch.no_grad():
             SBOX = SBOX.cuda()
             plaintext_sample = torch.randint(low=0, high=256, size=(sample_size,)).long().cuda()

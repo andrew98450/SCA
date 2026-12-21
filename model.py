@@ -5,13 +5,13 @@ class CNNSCA(torch.nn.Module):
         super(CNNSCA, self).__init__()
         self.conv = torch.nn.Sequential(
             torch.nn.Conv1d(1, 64, 3, stride=2, padding=1),
-            torch.nn.BatchNorm1d(64),
+            torch.nn.GroupNorm(8, 64),
             torch.nn.SiLU(),
             torch.nn.Conv1d(64, 128, 3, stride=2, padding=1),
-            torch.nn.BatchNorm1d(128),
+            torch.nn.GroupNorm(8, 128),
             torch.nn.SiLU(),
             torch.nn.Conv1d(128, 256, 3, stride=2, padding=1),
-            torch.nn.BatchNorm1d(256),
+            torch.nn.GroupNorm(8, 256),
             torch.nn.SiLU())
         self.fc = torch.nn.Sequential(
             torch.nn.Flatten(),
@@ -28,15 +28,15 @@ class DiffusionSCA(torch.nn.Module):
         super(DiffusionSCA, self).__init__()
         self.t_step = t_step
         self.trace_len = trace_len
-        self.time_embedding = torch.nn.Embedding(t_step, 256)
-        self.cond_embedding = torch.nn.Embedding(num_classes, 256)
+        self.time_embedding = torch.nn.Embedding(t_step, 512)
+        self.cond_embedding = torch.nn.Embedding(num_classes, 512)
         self.noise_predictor = torch.nn.Sequential(
-            torch.nn.Linear(trace_len + 512, 1024),
+            torch.nn.Linear(trace_len + 1024, 1024),
             torch.nn.LayerNorm(1024),
-            torch.nn.SiLU(),
+            torch.nn.GELU(),
             torch.nn.Linear(1024, 1024),
             torch.nn.LayerNorm(1024),
-            torch.nn.SiLU(),
+            torch.nn.GELU(),
             torch.nn.Linear(1024, trace_len))
 
     def forward(self, xt, t, c):
@@ -79,10 +79,10 @@ class DiffusionLSCA(torch.nn.Module):
         self.noise_predictor = torch.nn.Sequential(
             torch.nn.Linear(latent_dim + 512, 1024),
             torch.nn.LayerNorm(1024),
-            torch.nn.SiLU(),
+            torch.nn.GELU(),
             torch.nn.Linear(1024, 1024),
             torch.nn.LayerNorm(1024),
-            torch.nn.SiLU(),
+            torch.nn.GELU(),
             torch.nn.Linear(1024, latent_dim))
 
     def forward(self, xt, t, c):
