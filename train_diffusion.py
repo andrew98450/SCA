@@ -2,17 +2,16 @@ import torch
 from torch.utils.data import TensorDataset, DataLoader
 from model import CNNSCA, DiffusionSCA
 from utils import generate_sca_batch, evaluate_ge_sr, SBOX
-trace_len = 800
+trace_len = 500
 
 traces_train, plaintext_train, keys_train, labels_train = generate_sca_batch(
     batch_size=100000,
     trace_len=trace_len,
     noise_std=1.5,
     leakage_scale=1.0,
-    leakage_idx=512,
-    jitter=2,
-    fixed_key=None,
-    seed=42,
+    leakage_idx=350,
+    jitter=0,
+    fixed_key=None
 )
 
 true_key = 0x2A
@@ -21,14 +20,13 @@ traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
     trace_len=trace_len,
     noise_std=1.5,
     leakage_scale=1.0,
-    leakage_idx=512,
-    jitter=2,
-    fixed_key=true_key,
-    seed=1042,
+    leakage_idx=350,
+    jitter=0,
+    fixed_key=true_key
 )
 
-epochs = 30
-t_step = 100
+epochs = 60
+t_step = 50
 sample_size = 25
 batch_size = 128
 
