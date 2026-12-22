@@ -25,7 +25,7 @@ traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
     fixed_key=true_key
 )
 
-epochs = 60
+epochs = 30
 t_step = 50
 sample_size = 25
 batch_size = 128
@@ -42,7 +42,6 @@ cnn_model.load_state_dict(torch.load("./cnnsca_model.pth"))
 cnn_model.cuda()
 
 g_model = DiffusionSCA(t_step=t_step, trace_len=trace_len)
-g_model.load_state_dict(torch.load("./diffusionsca_model.pth"))
 g_model.cuda()
 
 d_model = DiscriminatorSCA()
@@ -60,6 +59,23 @@ for epoch in range(epochs):
         c = labels.cuda()
 
         eps = torch.normal(mean=0.0, std=1.0, size=(batch_size, trace_len)).float().cuda()
+        
+        with torch.no_grad():
+            t = torch.zeros(size=(batch_size,)).long().cuda()
+                            
+            alpha_hats = alpha_hat[t].reshape((-1, 1))
+                    
+            xt = real_data * torch.sqrt(alpha_hats) + eps * torch.sqrt(1 - alpha_hats)
+            gen_data = xt - g_model(xt, t, c)
+
+        d_real = d_model(real_data)
+        d_gen = d_model(gen_data)
+
+        d_loss = bce_loss(d_real, torch.ones_like(d_real)) + bce_loss(d_gen, torch.zeros_like(d_gen))
+
+        d_optim.zero_grad()
+        d_loss.backward()
+        d_optim.step()
 
         t = torch.randint(low=0, high=t_step, size=(batch_size,)).long().cuda()
         
@@ -80,23 +96,6 @@ for epoch in range(epochs):
         g_optim.zero_grad()
         g_loss.backward()
         g_optim.step()
-
-        with torch.no_grad():
-            t = torch.zeros(size=(batch_size,)).long().cuda()
-                            
-            alpha_hats = alpha_hat[t].reshape((-1, 1))
-                    
-            xt = real_data * torch.sqrt(alpha_hats) + eps * torch.sqrt(1 - alpha_hats)
-            gen_data = xt - g_model(xt, t, c)
-
-        d_real = d_model(real_data)
-        d_gen = d_model(gen_data)
-
-        d_loss = bce_loss(d_real, torch.ones_like(d_real)) + bce_loss(d_gen, torch.zeros_like(d_gen))
-
-        d_optim.zero_grad()
-        d_loss.backward()
-        d_optim.step()
         
         if iters % 600 == 0:
             print(f"[+] Epoch: [{epoch+1}/{epochs}] G_Loss: {g_loss.item()} D_Loss: {d_loss.item()}")
