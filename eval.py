@@ -4,13 +4,13 @@ from utils import evaluate_ge_sr, SBOX
 
 true_key = 0x35
 
-trace_len = 800
+trace_len = 600
 t_step = 50
 
 SBOX = SBOX.cuda()
 
 model = DiffusionSCA(t_step=t_step, trace_len=trace_len)
-model.load_state_dict(torch.load("./diffusionsca_model.pth"))
+model.load_state_dict(torch.load("./diffusionsca_modelG.pth"))
 model.cuda()
 
 cnn_model = CNNSCA(256)

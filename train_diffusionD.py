@@ -25,7 +25,7 @@ traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
     fixed_key=true_key
 )
 
-epochs = 30
+epochs = 60
 t_step = 50
 sample_size = 25
 batch_size = 128
@@ -42,10 +42,9 @@ cnn_model.load_state_dict(torch.load("./cnnsca_model.pth"))
 cnn_model.cuda()
 
 g_model = DiffusionSCA(t_step=t_step, trace_len=trace_len)
-g_model.load_state_dict(torch.load("./diffusionsca_model.pth"))
 g_model.cuda()
 
-g_optim = torch.optim.Adam(g_model.parameters(), lr=0.00005)
+g_optim = torch.optim.Adam(g_model.parameters(), lr=0.001)
 
 mse_loss = torch.nn.MSELoss()
 ce_loss = torch.nn.CrossEntropyLoss()
