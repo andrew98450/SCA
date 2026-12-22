@@ -2,7 +2,7 @@ import torch
 from torch.utils.data import TensorDataset, DataLoader
 from model import CNNSCA, DiffusionSCA
 from utils import generate_sca_batch, evaluate_ge_sr, SBOX
-trace_len = 300
+trace_len = 600
 
 traces_train, plaintext_train, keys_train, labels_train = generate_sca_batch(
     batch_size=100000,
@@ -10,7 +10,7 @@ traces_train, plaintext_train, keys_train, labels_train = generate_sca_batch(
     noise_std=1.5,
     leakage_scale=1.0,
     leakage_idx=150,
-    jitter=0,
+    jitter=10,
     fixed_key=None
 )
 
@@ -21,7 +21,7 @@ traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
     noise_std=1.5,
     leakage_scale=1.0,
     leakage_idx=150,
-    jitter=0,
+    jitter=10,
     fixed_key=true_key
 )
 
@@ -44,7 +44,7 @@ cnn_model.cuda()
 model = DiffusionSCA(t_step=t_step, trace_len=trace_len)
 model.cuda()
 
-optim = torch.optim.AdamW(model.parameters(), lr=0.001)
+optim = torch.optim.Adam(model.parameters(), lr=0.001)
 loss_fn = torch.nn.MSELoss()
 
 for epoch in range(epochs):

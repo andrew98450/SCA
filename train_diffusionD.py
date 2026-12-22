@@ -1,8 +1,8 @@
 import torch
 from torch.utils.data import TensorDataset, DataLoader
-from model import CNNSCA, DiffusionSCA, DiscriminatorSCA
+from model import CNNSCA, DiffusionSCA
 from utils import generate_sca_batch, evaluate_ge_sr, SBOX
-trace_len = 300
+trace_len = 600
 
 traces_train, plaintext_train, keys_train, labels_train = generate_sca_batch(
     batch_size=100000,
@@ -10,7 +10,7 @@ traces_train, plaintext_train, keys_train, labels_train = generate_sca_batch(
     noise_std=1.5,
     leakage_scale=1.0,
     leakage_idx=150,
-    jitter=0,
+    jitter=10,
     fixed_key=None
 )
 
@@ -21,7 +21,7 @@ traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
     noise_std=1.5,
     leakage_scale=1.0,
     leakage_idx=150,
-    jitter=0,
+    jitter=10,
     fixed_key=true_key
 )
 
@@ -42,16 +42,13 @@ cnn_model.load_state_dict(torch.load("./cnnsca_model.pth"))
 cnn_model.cuda()
 
 g_model = DiffusionSCA(t_step=t_step, trace_len=trace_len)
+g_model.load_state_dict(torch.load("./diffusionsca_model.pth"))
 g_model.cuda()
 
-d_model = DiscriminatorSCA()
-d_model.cuda()
-
-g_optim = torch.optim.Adam(g_model.parameters(), lr=0.001, betas=(0.5, 0.999))
-d_optim = torch.optim.Adam(d_model.parameters(), lr=0.0002, betas=(0.5, 0.999))
+g_optim = torch.optim.Adam(g_model.parameters(), lr=0.00005)
 
 mse_loss = torch.nn.MSELoss()
-bce_loss = torch.nn.BCELoss()
+ce_loss = torch.nn.CrossEntropyLoss()
 
 for epoch in range(epochs):
     for iters, (traces, labels) in enumerate(dataloader, 0):
@@ -59,23 +56,6 @@ for epoch in range(epochs):
         c = labels.cuda()
 
         eps = torch.normal(mean=0.0, std=1.0, size=(batch_size, trace_len)).float().cuda()
-        
-        with torch.no_grad():
-            t = torch.zeros(size=(batch_size,)).long().cuda()
-                            
-            alpha_hats = alpha_hat[t].reshape((-1, 1))
-                    
-            xt = real_data * torch.sqrt(alpha_hats) + eps * torch.sqrt(1 - alpha_hats)
-            gen_data = xt - g_model(xt, t, c)
-
-        d_real = d_model(real_data)
-        d_gen = d_model(gen_data)
-
-        d_loss = bce_loss(d_real, torch.ones_like(d_real)) + bce_loss(d_gen, torch.zeros_like(d_gen))
-
-        d_optim.zero_grad()
-        d_loss.backward()
-        d_optim.step()
 
         t = torch.randint(low=0, high=t_step, size=(batch_size,)).long().cuda()
         
@@ -89,16 +69,16 @@ for epoch in range(epochs):
         alpha_hats = alpha_hat[t].reshape((-1, 1))
         
         xt = real_data * torch.sqrt(alpha_hats) + eps * torch.sqrt(1 - alpha_hats)
-        d_gen = d_model(xt - g_model(xt, t, c))
+        predict_classes = cnn_model(xt - g_model(xt, t, c))
 
-        g_loss = mse_loss(predict_eps, eps) + bce_loss(d_gen, torch.ones_like(d_gen))
+        g_loss = mse_loss(predict_eps, eps) + (0.5 * ce_loss(predict_classes, c))
 
         g_optim.zero_grad()
         g_loss.backward()
         g_optim.step()
         
-        if iters % 600 == 0:
-            print(f"[+] Epoch: [{epoch+1}/{epochs}] G_Loss: {g_loss.item()} D_Loss: {d_loss.item()}")
+        if iters % 800 == 0:
+            print(f"[+] Epoch: [{epoch+1}/{epochs}] Loss: {g_loss.item()}")
 
     if (epoch+1) % 5 == 0:
         trace_n = [10, 30, 50, 100, 300, 500]
@@ -128,6 +108,4 @@ for epoch in range(epochs):
 
 
 g_model.cpu().eval()
-d_model.cpu().eval()
 torch.save(g_model.state_dict(), "./diffusionsca_modelG.pth")
-torch.save(d_model.state_dict(), "./diffusionsca_modelD.pth")
