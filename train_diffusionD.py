@@ -2,14 +2,14 @@ import torch
 from torch.utils.data import TensorDataset, DataLoader
 from model import CNNSCA, DiffusionSCA, DiscriminatorSCA
 from utils import generate_sca_batch, evaluate_ge_sr, SBOX
-trace_len = 500
+trace_len = 300
 
 traces_train, plaintext_train, keys_train, labels_train = generate_sca_batch(
     batch_size=100000,
     trace_len=trace_len,
     noise_std=1.5,
     leakage_scale=1.0,
-    leakage_idx=350,
+    leakage_idx=150,
     jitter=0,
     fixed_key=None
 )
@@ -20,7 +20,7 @@ traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
     trace_len=trace_len,
     noise_std=1.5,
     leakage_scale=1.0,
-    leakage_idx=350,
+    leakage_idx=150,
     jitter=0,
     fixed_key=true_key
 )
@@ -28,7 +28,7 @@ traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
 epochs = 60
 t_step = 50
 sample_size = 25
-batch_size = 64
+batch_size = 128
 
 betas = torch.linspace(0.0001, 0.2, steps=t_step).float().cuda()
 alpha = 1 - betas
@@ -42,13 +42,14 @@ cnn_model.load_state_dict(torch.load("./cnnsca_model.pth"))
 cnn_model.cuda()
 
 g_model = DiffusionSCA(t_step=t_step, trace_len=trace_len)
+g_model.load_state_dict(torch.load("./diffusionsca_model.pth"))
 g_model.cuda()
 
 d_model = DiscriminatorSCA()
 d_model.cuda()
 
-g_optim = torch.optim.Adam(g_model.parameters(), lr=0.001)
-d_optim = torch.optim.Adam(d_model.parameters(), lr=0.0001, betas=(0.5, 0.999))
+g_optim = torch.optim.Adam(g_model.parameters(), lr=0.0002, betas=(0.5, 0.999))
+d_optim = torch.optim.Adam(d_model.parameters(), lr=0.0002, betas=(0.5, 0.999))
 
 mse_loss = torch.nn.MSELoss()
 bce_loss = torch.nn.BCELoss()
@@ -81,8 +82,6 @@ for epoch in range(epochs):
         g_optim.step()
 
         with torch.no_grad():
-            eps = torch.normal(mean=0.0, std=1.0, size=(batch_size, trace_len)).float().cuda()
-
             t = torch.zeros(size=(batch_size,)).long().cuda()
                             
             alpha_hats = alpha_hat[t].reshape((-1, 1))
