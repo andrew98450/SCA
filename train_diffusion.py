@@ -10,7 +10,7 @@ traces_train, plaintext_train, keys_train, labels_train = generate_sca_batch(
     noise_std=1.5,
     leakage_scale=1.0,
     leakage_idx=150,
-    jitter=10,
+    jitter=0,
     fixed_key=None
 )
 
@@ -21,7 +21,7 @@ traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
     noise_std=1.5,
     leakage_scale=1.0,
     leakage_idx=150,
-    jitter=10,
+    jitter=0,
     fixed_key=true_key
 )
 
