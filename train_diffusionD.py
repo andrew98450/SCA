@@ -47,7 +47,7 @@ g_model.cuda()
 d_model = DiscriminatorSCA()
 d_model.cuda()
 
-g_optim = torch.optim.Adam(g_model.parameters(), lr=0.0002, betas=(0.5, 0.999))
+g_optim = torch.optim.Adam(g_model.parameters(), lr=0.001, betas=(0.5, 0.999))
 d_optim = torch.optim.Adam(d_model.parameters(), lr=0.0002, betas=(0.5, 0.999))
 
 mse_loss = torch.nn.MSELoss()
