@@ -5,7 +5,7 @@ from utils import generate_sca_batch, evaluate_ge_sr, SBOX
 trace_len = 600
 
 traces_train, plaintext_train, keys_train, labels_train = generate_sca_batch(
-    batch_size=100000,
+    batch_size=80000,
     trace_len=trace_len,
     noise_std=1.5,
     leakage_scale=1.0,

@@ -5,7 +5,7 @@ from utils import generate_sca_batch, evaluate_ge_sr, SBOX
 trace_len = 600
 
 traces_train, plaintext_train, keys_train, labels_train = generate_sca_batch(
-    batch_size=100000,
+    batch_size=80000,
     trace_len=trace_len,
     noise_std=1.5,
     leakage_scale=1.0,
@@ -25,12 +25,11 @@ traces_test, plaintext_test, keys_test, labels_test = generate_sca_batch(
     fixed_key=true_key
 )
 
-epochs = 60
-t_step = 50
-sample_size = 25
+epochs = 30
+t_step = 64
 batch_size = 128
 
-betas = torch.linspace(0.0001, 0.2, steps=t_step).float().cuda()
+betas = torch.linspace(0.001, 0.2, steps=t_step).float().cuda()
 alpha = 1 - betas
 alpha_hat = torch.cumprod(alpha, dim=0)
 

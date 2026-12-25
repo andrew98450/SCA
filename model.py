@@ -4,15 +4,14 @@ class CNNSCA(torch.nn.Module):
     def __init__(self, num_classes):
         super(CNNSCA, self).__init__()
         self.conv = torch.nn.Sequential(
-            torch.nn.Conv1d(1, 64, 3, stride=2, padding=1),
+            torch.nn.Conv1d(1, 64, 3, padding=1),
             torch.nn.GroupNorm(8, 64),
             torch.nn.SiLU(),
-            torch.nn.Conv1d(64, 128, 3, stride=2, padding=1),
+            torch.nn.MaxPool1d(2),
+            torch.nn.Conv1d(64, 128, 3, padding=1),
             torch.nn.GroupNorm(8, 128),
             torch.nn.SiLU(),
-            torch.nn.Conv1d(128, 256, 3, stride=2, padding=1),
-            torch.nn.GroupNorm(8, 256),
-            torch.nn.SiLU())
+            torch.nn.MaxPool1d(2))
         self.fc = torch.nn.Sequential(
             torch.nn.Flatten(),
             torch.nn.LazyLinear(num_classes))
@@ -28,10 +27,10 @@ class DiffusionSCA(torch.nn.Module):
         super(DiffusionSCA, self).__init__()
         self.t_step = t_step
         self.trace_len = trace_len
-        self.time_embedding = torch.nn.Embedding(t_step, 512)
-        self.cond_embedding = torch.nn.Embedding(num_classes, 512)
+        self.time_embedding = torch.nn.Embedding(t_step, 256)
+        self.cond_embedding = torch.nn.Embedding(num_classes, 256)
         self.noise_predictor = torch.nn.Sequential(
-            torch.nn.Linear(trace_len + 1024, 1024),
+            torch.nn.Linear(trace_len + 512, 1024),
             torch.nn.LayerNorm(1024),
             torch.nn.GELU(),
             torch.nn.Linear(1024, 1024),
@@ -48,7 +47,7 @@ class DiffusionSCA(torch.nn.Module):
     
     def sample(self, labels, sample_size = 25, use_cuda = True):
         xt = torch.randn(sample_size, self.trace_len).float()
-        betas = torch.linspace(0.0001, 0.2, steps=self.t_step).float()
+        betas = torch.linspace(0.001, 0.2, steps=self.t_step).float()
         c = labels.clone()
         if use_cuda:
             xt = xt.cuda()
